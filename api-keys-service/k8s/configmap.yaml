@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-keys-config
+data:
+  APP_NAME: "ApiKeysService"
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  LOG_CHANNEL: "stderr"
+  LOG_LEVEL: "info"
+  DB_CONNECTION: "pgsql"
+  DB_HOST: "postgres-api-keys"
+  DB_PORT: "5432"
+  DB_DATABASE: "api_keys_db"

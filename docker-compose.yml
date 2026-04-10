@@ -1,0 +1,81 @@
+version: "3.9"
+
+services:
+  # ── API Keys Service ────────────────────────────────────────────────────
+  api-keys-service:
+    build:
+      context: ./api-keys-service
+    ports:
+      - "8001:8000"
+    environment:
+      APP_ENV: local
+      APP_KEY: base64:2fl+Ktvkfl+Fuz4Qp/A75G2RTiWVA/ZoKZvp6fiiM10=
+      APP_DEBUG: "true"
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres-api-keys
+      DB_PORT: 5432
+      DB_DATABASE: api_keys_db
+      DB_USERNAME: api_keys_user
+      DB_PASSWORD: secret
+    depends_on:
+      postgres-api-keys:
+        condition: service_healthy
+    command: >
+      sh -c "php artisan migrate --force &&
+             php artisan serve --host=0.0.0.0 --port=8000"
+
+  postgres-api-keys:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: api_keys_db
+      POSTGRES_USER: api_keys_user
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - pg_api_keys:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U api_keys_user -d api_keys_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── Rate Limit Service ──────────────────────────────────────────────────
+  rate-limit-service:
+    build:
+      context: ./rate-limit-service
+    ports:
+      - "8002:8000"
+    environment:
+      APP_ENV: local
+      APP_KEY: base64:2fl+Ktvkfl+Fuz4Qp/A75G2RTiWVA/ZoKZvp6fiiM10=
+      APP_DEBUG: "true"
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres-rate-limit
+      DB_PORT: 5432
+      DB_DATABASE: rate_limit_db
+      DB_USERNAME: rate_limit_user
+      DB_PASSWORD: secret
+      DEFAULT_RATE_LIMIT: "60"
+    depends_on:
+      postgres-rate-limit:
+        condition: service_healthy
+    command: >
+      sh -c "php artisan migrate --force &&
+             php artisan serve --host=0.0.0.0 --port=8000"
+
+  postgres-rate-limit:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rate_limit_db
+      POSTGRES_USER: rate_limit_user
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - pg_rate_limit:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rate_limit_user -d rate_limit_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pg_api_keys:
+  pg_rate_limit:
